@@ -1781,6 +1781,7 @@ local function ensureGui()
 	local ok = pcall(function() gui.Parent = parent end)
 	if not ok and LocalPlayer then gui.Parent = LocalPlayer:WaitForChild("PlayerGui") end
 	Pink.Gui = gui
+	Pink.VisibilityChanged = create("BindableEvent", { Name = "VisibilityChanged", Parent = gui })
 	Pink:_detectTextSize(gui)
 	Pink.Holder = create("Frame", { Name = "Windows", BackgroundTransparency = 1, Size = UDim2_new(1, 0, 1, 0), Parent = gui })
 	Pink.Overlay = create("Frame", { Name = "Overlay", BackgroundTransparency = 1, Size = UDim2_new(1, 0, 1, 0), ZIndex = 50, Parent = gui })
@@ -2487,6 +2488,7 @@ function Pink:Toggle(state)
 	if state == nil then state = not self.Open end
 	if state == self.Open then return end
 	self.Open = state
+	if self.VisibilityChanged then self.VisibilityChanged:Fire(state) end
 	closePopup()
 	local holder = self.Holder
 	holder.Visible = true
