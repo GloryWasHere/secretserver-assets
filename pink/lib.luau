@@ -26,6 +26,7 @@ local Pink = {
 	Windows = {},
 	Connections = {},
 	Unloaded = false,
+	WatermarkEnabled = true,
 }
 
 Pink.Theme = {
@@ -1860,6 +1861,44 @@ local function cherryIcon(parent)
 	return icon
 end
 
+function Pink:SetWatermarkVisible(visible)
+	self.WatermarkEnabled = visible == true
+	if self.WatermarkFrame then self.WatermarkFrame.Visible = self.WatermarkEnabled end
+end
+
+function Pink:Watermark(options)
+	options = options or {}
+	ensureGui()
+	if self.WatermarkFrame then self.WatermarkFrame:Destroy() end
+	local root = create("Frame", {
+		Name = "Watermark", BackgroundTransparency = 1,
+		Position = fromOffset(12, 10), Size = fromOffset(270, 28), ZIndex = 20, Parent = self.Gui,
+	})
+	local outer = box(root, { Size = UDim2_new(1, 0, 1, 0), Fill = "OtherBackground" })
+	local line = create("Frame", { Name = "Accent", Position = fromOffset(1, 1), Size = UDim2_new(1, -2, 0, 2), Parent = outer })
+	paint(function(theme) line.BackgroundColor3 = theme.Accent end)
+	local brand = text(outer, { Text = options.Brand or "secretserver.pro", Bold = true, Color = "Accent", Position = fromOffset(9, glyph(9)), Size = fromOffset(140, 12), ZIndex = 2 })
+	local suffix = text(outer, { Text = options.Text or "", Color = "TextColor", Position = fromOffset(130, glyph(9)), Size = fromOffset(200, 12), ZIndex = 2 })
+	local function layout()
+		local x = math.max(brand.TextBounds.X, 100) + 15
+		suffix.Position = fromOffset(x, glyph(9))
+		root.Size = fromOffset(x + math.max(suffix.TextBounds.X, 95) + 10, 28)
+	end
+	onBounds(brand, layout)
+	onBounds(suffix, layout)
+	connect(root.InputBegan, function(input)
+		if not isClick(input) then return end
+		local start, origin = mousePosition(), root.Position
+		beginDrag(function(point)
+			local delta = point - start
+			root.Position = UDim2_new(origin.X.Scale, origin.X.Offset + delta.X, origin.Y.Scale, origin.Y.Offset + delta.Y)
+		end)
+	end)
+	self.WatermarkFrame = root
+	root.Visible = self.WatermarkEnabled
+	return root
+end
+
 function Pink:Window(options)
 	options = options or {}
 	local window = makeWindow({ Name = options.Name or "Pink", Size = options.Size or Vector2.new(520, 642), Position = Vector2.new(0, 0) })
@@ -2199,6 +2238,7 @@ function Pink:AppearancePanel(options)
 	local default = typeof(self.ToggleKey) == "EnumItem" and self.ToggleKey or Enum.KeyCode.V
 	local bind = section:Keybind({ Name = "Menu Bind", Default = default, Flag = "Pink_MenuBind" })
 	self.ToggleKey = bind
+	section:Toggle({ Name = "Watermark", Default = self.WatermarkEnabled, Flag = "Pink_Watermark", Callback = function(v) self:SetWatermarkVisible(v) end })
 	section:Dropdown({ Name = "Easing Style", Values = easingStyles, Default = self.Tweening.Style, Flag = "Pink_EasingStyle", Callback = function(v) self.Tweening.Style = v end })
 	section:Dropdown({ Name = "Easing Direction", Values = { "In", "Out", "InOut" }, Default = self.Tweening.Direction, Flag = "Pink_EasingDirection", Callback = function(v) self.Tweening.Direction = v end })
 	section:Slider({ Name = "Tweening Speed", Min = 0, Max = 2, Increment = 0.1, Default = self.Tweening.Speed, Suffix = "s", Flag = "Pink_TweenSpeed", Callback = function(v) self.Tweening.Speed = v end })
